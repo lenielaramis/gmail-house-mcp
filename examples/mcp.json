@@ -1,0 +1,19 @@
+{
+  "mcpServers": {
+    "multi-gmail": {
+      "command": "node",
+      "args": ["/absolute/path/to/multi-gmail-mcp/dist/index.js", "--stdio"],
+      "env": {
+        "GOOGLE_CLIENT_ID": "your-client-id.apps.googleusercontent.com",
+        "GOOGLE_CLIENT_SECRET": "your-client-secret",
+        "OAUTH_REDIRECT_URI": "http://127.0.0.1:3000/oauth/callback",
+        "PUBLIC_BASE_URL": "http://127.0.0.1:3000",
+        "VAULT_MASTER_KEY": "paste-base64-32-byte-key",
+        "PORT": "3000"
+      }
+    },
+    "multi-gmail-http": {
+      "url": "http://127.0.0.1:3000/mcp"
+    }
+  }
+}
