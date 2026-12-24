@@ -1,10 +1,15 @@
 import express from "express";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import type { AccountManager } from "./accounts/manager.js";
+import { isGoogleConfigured } from "./config.js";
+import { PendingSendStore } from "./confirm/pendingSends.js";
 import { log } from "./logging.js";
 import { createMcpServer } from "./server.js";
 
-export function createHttpApp(manager: AccountManager): express.Express {
+export function createHttpApp(
+  manager: AccountManager,
+  pendingSends: PendingSendStore = new PendingSendStore(),
+): express.Express {
   const app = express();
   app.use(express.json({ limit: "4mb" }));
 
@@ -13,6 +18,7 @@ export function createHttpApp(manager: AccountManager): express.Express {
       ok: true,
       name: "multi-gmail-mcp",
       softAccountCap: manager.vault.softAccountCap,
+      googleConfigured: isGoogleConfigured(manager.config),
     });
   });
 
@@ -47,8 +53,10 @@ export function createHttpApp(manager: AccountManager): express.Express {
   });
 
   // Stateless Streamable HTTP — one transport per POST (cloud-friendly).
+  // Pending confirm-send tokens live on this shared store so they survive
+  // across requests even though each POST gets a fresh MCP server.
   app.post("/mcp", async (req, res) => {
-    const { server } = createMcpServer(manager);
+    const { server } = createMcpServer(manager, pendingSends);
     try {
       const transport = new StreamableHTTPServerTransport({
         sessionIdGenerator: undefined,

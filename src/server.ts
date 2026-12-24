@@ -3,7 +3,10 @@ import type { AccountManager } from "./accounts/manager.js";
 import { PendingSendStore } from "./confirm/pendingSends.js";
 import { registerTools } from "./tools/register.js";
 
-export function createMcpServer(manager: AccountManager): {
+export function createMcpServer(
+  manager: AccountManager,
+  pendingSends: PendingSendStore = new PendingSendStore(),
+): {
   server: McpServer;
   pendingSends: PendingSendStore;
 } {
@@ -22,7 +25,6 @@ export function createMcpServer(manager: AccountManager): {
     },
   );
 
-  const pendingSends = new PendingSendStore();
   registerTools(server, manager, pendingSends);
   return { server, pendingSends };
 }

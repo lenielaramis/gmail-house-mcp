@@ -1,4 +1,4 @@
-import type { AppConfig } from "../config.js";
+import { assertGoogleConfigured, type AppConfig } from "../config.js";
 import { assertNoFullMailboxScope, scopesForPack, type ScopePack } from "../security/scopes.js";
 import { codeChallengeS256, generateCodeVerifier, generateState } from "./pkce.js";
 
@@ -39,11 +39,7 @@ export class GoogleOAuth {
     authorizationUrl: string;
     state: string;
   } {
-    if (!this.config.googleClientId || !this.config.googleClientSecret) {
-      throw new Error(
-        "Google OAuth is not configured. Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET.",
-      );
-    }
+    assertGoogleConfigured(this.config);
     const pack = options?.pack ?? "send";
     const scopes = scopesForPack(pack);
     assertNoFullMailboxScope(scopes);

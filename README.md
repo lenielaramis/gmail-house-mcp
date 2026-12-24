@@ -87,8 +87,8 @@ openssl rand -base64 32
 
 | Variable | Required | Description |
 | --- | --- | --- |
-| `GOOGLE_CLIENT_ID` | yes | OAuth client ID |
-| `GOOGLE_CLIENT_SECRET` | yes | OAuth client secret |
+| `GOOGLE_CLIENT_ID` | for Gmail use | OAuth client ID. Server can start without it; connect and mail tools then fail clearly. |
+| `GOOGLE_CLIENT_SECRET` | for Gmail use | OAuth client secret. Same as above. |
 | `OAUTH_REDIRECT_URI` | yes* | Defaults to `$PUBLIC_BASE_URL/oauth/callback` |
 | `PUBLIC_BASE_URL` | yes* | Defaults to `http://127.0.0.1:$PORT` |
 | `VAULT_MASTER_KEY` | yes | Base64 32-byte AES key |
@@ -96,7 +96,7 @@ openssl rand -base64 32
 | `PORT` / `HOST` | no | HTTP bind (default `3000` / `0.0.0.0`) |
 | `SOFT_ACCOUNT_CAP` | no | Default `25` |
 
-\*Required in practice for OAuth; defaults work for local stdio+callback.
+\*Required in practice for OAuth; defaults work for local stdio+callback. `/health` can start with only `VAULT_MASTER_KEY`. Connecting Gmail and using mail tools still needs a Google Cloud OAuth client.
 
 ## Security
 

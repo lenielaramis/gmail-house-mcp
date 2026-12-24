@@ -1,4 +1,4 @@
-import type { AppConfig } from "../config.js";
+import { assertGoogleConfigured, type AppConfig } from "../config.js";
 import type { GmailBackend } from "../backend/types.js";
 import { GoogleOAuth } from "../oauth/google.js";
 import type { ScopePack } from "../security/scopes.js";
@@ -39,6 +39,7 @@ export class AccountManager {
   }
 
   async completeOAuth(state: string, code: string): Promise<AccountPublic> {
+    assertGoogleConfigured(this.config);
     const pending = this.oauth.takePending(state);
     if (!pending) {
       throw new Error("Unknown or expired OAuth state. Start connect_account again.");
@@ -106,6 +107,7 @@ export class AccountManager {
    * across accounts — callers must already have selected the account.
    */
   async getAccessToken(account: StoredAccount): Promise<string> {
+    assertGoogleConfigured(this.config);
     const cached = this.accessCache.get(account.id);
     if (cached && cached.expiresAt > Date.now()) {
       return cached.accessToken;

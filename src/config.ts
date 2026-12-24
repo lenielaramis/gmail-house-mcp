@@ -25,6 +25,23 @@ function required(name: string, value: string | undefined): string {
   return value.trim();
 }
 
+export const GOOGLE_OAUTH_MISSING_MESSAGE =
+  "Google OAuth is not configured. Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET.";
+
+export function isGoogleConfigured(
+  config: Pick<AppConfig, "googleClientId" | "googleClientSecret">,
+): boolean {
+  return Boolean(config.googleClientId?.trim() && config.googleClientSecret?.trim());
+}
+
+export function assertGoogleConfigured(
+  config: Pick<AppConfig, "googleClientId" | "googleClientSecret">,
+): void {
+  if (!isGoogleConfigured(config)) {
+    throw new Error(GOOGLE_OAUTH_MISSING_MESSAGE);
+  }
+}
+
 export function loadConfig(options?: { requireGoogle?: boolean }): AppConfig {
   const requireGoogle = options?.requireGoogle ?? true;
   const publicBaseUrl = (

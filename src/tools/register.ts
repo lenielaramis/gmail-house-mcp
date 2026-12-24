@@ -292,47 +292,53 @@ export function registerTools(
           threadId: args.thread_id,
         });
 
-        // Prefer host elicitation when supported.
-        try {
-          const elicit = await extra.sendRequest(
-            {
-              method: "elicitation/create",
-              params: {
-                mode: "form",
-                message: `Confirm send from ${acct.email}?\n\n${pending.summary}`,
-                requestedSchema: {
-                  type: "object",
-                  properties: {
-                    confirm: {
-                      type: "boolean",
-                      title: "Send this email",
-                      description: "Set true to send, false to cancel",
+        // Prefer host elicitation only when this connection advertised it.
+        // Stateless HTTP creates a fresh server per POST, so confirm_token is
+        // the reliable path unless the same request's client supports elicitation.
+        const canElicit = Boolean(server.server.getClientCapabilities()?.elicitation);
+        if (canElicit) {
+          try {
+            const elicit = await extra.sendRequest(
+              {
+                method: "elicitation/create",
+                params: {
+                  mode: "form",
+                  message: `Confirm send from ${acct.email}?\n\n${pending.summary}`,
+                  requestedSchema: {
+                    type: "object",
+                    properties: {
+                      confirm: {
+                        type: "boolean",
+                        title: "Send this email",
+                        description: "Set true to send, false to cancel",
+                      },
                     },
+                    required: ["confirm"],
                   },
-                  required: ["confirm"],
                 },
               },
-            },
-            ElicitResultSchema,
-          );
-          if (elicit.action === "accept" && elicit.content?.confirm === true) {
-            const taken = pendingSends.take(pending.token);
-            if (!taken) return textResult("Pending send expired during elicitation", true);
-            const access = await manager.getAccessToken(acct);
-            const sent = await manager.backend.sendMessage(access, taken.input);
+              ElicitResultSchema,
+              { timeout: 8000 },
+            );
+            if (elicit.action === "accept" && elicit.content?.confirm === true) {
+              const taken = pendingSends.take(pending.token);
+              if (!taken) return textResult("Pending send expired during elicitation", true);
+              const access = await manager.getAccessToken(acct);
+              const sent = await manager.backend.sendMessage(access, taken.input);
+              return textResult({
+                status: "sent",
+                account: { id: acct.id, email: acct.email },
+                message: sent,
+              });
+            }
+            pendingSends.take(pending.token);
             return textResult({
-              status: "sent",
-              account: { id: acct.id, email: acct.email },
-              message: sent,
+              status: "cancelled",
+              reason: elicit.action === "accept" ? "confirm=false" : elicit.action,
             });
+          } catch {
+            // Host does not support elicitation — fall back to confirm_token flow.
           }
-          pendingSends.take(pending.token);
-          return textResult({
-            status: "cancelled",
-            reason: elicit.action === "accept" ? "confirm=false" : elicit.action,
-          });
-        } catch {
-          // Host does not support elicitation — fall back to confirm_token flow.
         }
 
         return textResult({
